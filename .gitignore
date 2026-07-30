@@ -1,0 +1,20 @@
+## Build
+bin/
+obj/
+publish/
+publish_out*/
+publish_out_desktop/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+*.DotSettings.user
+
+## Logs
+*.log
+install-and-open-log.txt
+
+## OS
+Thumbs.db
+Desktop.ini

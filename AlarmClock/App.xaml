@@ -1,0 +1,21 @@
+<Application x:Class="AlarmClock.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:converters="clr-namespace:AlarmClock.Converters"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Styles.xaml"/>
+                <ResourceDictionary Source="Themes/LightTheme.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <converters:BoolToVisibilityConverter x:Key="BoolToVis"/>
+            <converters:BoolToVisibilityConverter x:Key="InverseBoolToVis" Invert="True"/>
+            <converters:NullToVisibilityConverter x:Key="NullToVis"/>
+            <converters:InverseBoolConverter x:Key="InverseBool"/>
+            <converters:BoolToOpacityConverter x:Key="BoolToOpacity"/>
+            <converters:StringEqualsConverter x:Key="StringEquals"/>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

@@ -1,0 +1,106 @@
+<Window x:Class="AlarmClock.Views.AlarmRingWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Alarm"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        Topmost="True"
+        ShowInTaskbar="True"
+        Background="Transparent"
+        AllowsTransparency="True"
+        Width="440" Height="420"
+        FontFamily="{StaticResource AppFont}">
+
+    <Border CornerRadius="20"
+            Background="{DynamicResource RingBgBrush}"
+            BorderBrush="#33FFFFFF"
+            BorderThickness="1"
+            Padding="28">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="40" ShadowDepth="8" Opacity="0.55" Color="#000000"/>
+        </Border.Effect>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <Grid Width="88" Height="88" Margin="0,0,0,18"
+                      RenderTransformOrigin="0.5,0.5"
+                      x:Name="BellHost">
+                    <Grid.RenderTransform>
+                        <ScaleTransform ScaleX="1" ScaleY="1"/>
+                    </Grid.RenderTransform>
+                    <Ellipse Fill="#330078D4"/>
+                    <Ellipse Width="64" Height="64" Fill="#0078D4" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <TextBlock Text="⏰"
+                               FontSize="32"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"/>
+                </Grid>
+
+                <TextBlock x:Name="LabelText"
+                           Text="Alarm"
+                           FontSize="28"
+                           FontWeight="SemiBold"
+                           Foreground="White"
+                           HorizontalAlignment="Center"
+                           TextAlignment="Center"
+                           TextWrapping="Wrap"
+                           MaxWidth="360"/>
+
+                <TextBlock x:Name="TimeText"
+                           Text="7:00 AM"
+                           FontSize="48"
+                           FontWeight="Light"
+                           Foreground="#E0FFFFFF"
+                           HorizontalAlignment="Center"
+                           Margin="0,4,0,8"/>
+
+                <TextBlock Text="Alarm is ringing"
+                           Foreground="#A0FFFFFF"
+                           HorizontalAlignment="Center"
+                           FontSize="14"/>
+            </StackPanel>
+
+            <StackPanel Grid.Row="1">
+                <TextBlock Text="Snooze"
+                           Foreground="#80FFFFFF"
+                           FontSize="12"
+                           HorizontalAlignment="Center"
+                           Margin="0,0,0,8"/>
+                <UniformGrid Columns="3" Margin="0,0,0,14">
+                    <Button x:Name="Snooze5Btn"
+                            Content="5 min"
+                            Style="{StaticResource SecondaryButton}"
+                            Margin="0,0,6,0"
+                            Foreground="White"
+                            BorderBrush="#55FFFFFF"
+                            Click="Snooze5_Click"/>
+                    <Button x:Name="Snooze10Btn"
+                            Content="10 min"
+                            Style="{StaticResource SecondaryButton}"
+                            Margin="0,0,6,0"
+                            Foreground="White"
+                            BorderBrush="#55FFFFFF"
+                            Click="Snooze10_Click"/>
+                    <Button x:Name="Snooze15Btn"
+                            Content="15 min"
+                            Style="{StaticResource SecondaryButton}"
+                            Foreground="White"
+                            BorderBrush="#55FFFFFF"
+                            Click="Snooze15_Click"/>
+                </UniformGrid>
+
+                <Button Content="Dismiss"
+                        Style="{StaticResource PrimaryButton}"
+                        Height="44"
+                        FontSize="16"
+                        Click="Dismiss_Click"/>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

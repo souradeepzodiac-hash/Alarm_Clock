@@ -1,0 +1,471 @@
+<Window x:Class="AlarmClock.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:AlarmClock.ViewModels"
+        xmlns:views="clr-namespace:AlarmClock.Views"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="Alarm Clock"
+        Height="760" Width="1040"
+        MinHeight="600" MinWidth="820"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        ResizeMode="CanResize"
+        Background="{DynamicResource BgBrush}"
+        FontFamily="{StaticResource AppFont}"
+        SnapsToDevicePixels="True"
+        UseLayoutRounding="True"
+        StateChanged="Window_StateChanged"
+        Closing="Window_Closing"
+        Loaded="Window_Loaded">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="44"
+                      ResizeBorderThickness="6"
+                      GlassFrameThickness="0"
+                      CornerRadius="0"
+                      UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <!-- Slide only — never animate Opacity From=0 (that hid the logo when animation failed) -->
+        <Storyboard x:Key="HeaderIn">
+            <DoubleAnimation Storyboard.TargetName="HeaderPanel"
+                             Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
+                             From="-8" To="0" Duration="0:0:0.35">
+                <DoubleAnimation.EasingFunction>
+                    <CubicEase EasingMode="EaseOut"/>
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+        </Storyboard>
+    </Window.Resources>
+
+    <Border BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="1"
+            Background="{DynamicResource BgBrush}">
+    <Grid Margin="0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Custom title bar: drag region + min / max / close (always-visible glyphs) -->
+        <Border x:Name="TitleBar"
+                Grid.Row="0"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="0,0,0,1"
+                Height="44"
+                Panel.ZIndex="100"
+                MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+            <DockPanel LastChildFill="True">
+                <!-- Caption buttons FIRST so they dock right and stay on top -->
+                <StackPanel x:Name="CaptionButtons"
+                            DockPanel.Dock="Right"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Stretch"
+                            Background="Transparent">
+                    <Button x:Name="BtnMinimize"
+                            Style="{StaticResource CaptionButton}"
+                            ToolTip="Minimize to taskbar"
+                            Click="Minimize_Click"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                        <TextBlock Text="─" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Button>
+                    <Button x:Name="BtnMaximize"
+                            Style="{StaticResource CaptionButton}"
+                            ToolTip="Maximize"
+                            Click="Maximize_Click"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                        <TextBlock x:Name="MaximizeGlyph"
+                                   Text="☐" FontFamily="Segoe UI Symbol, Segoe UI" FontSize="13"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Button>
+                    <Button x:Name="BtnClose"
+                            Style="{StaticResource CaptionCloseButton}"
+                            ToolTip="Close"
+                            Click="Close_Click"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                        <TextBlock Text="✕" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Button>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal"
+                            VerticalAlignment="Center"
+                            Margin="14,0,0,0"
+                            IsHitTestVisible="False">
+                    <Viewbox Width="20" Height="20" Margin="0,0,8,0" VerticalAlignment="Center">
+                        <Canvas Width="100" Height="100">
+                            <Rectangle Width="100" Height="100" RadiusX="22" RadiusY="22" Fill="#0078D4"/>
+                            <Ellipse Canvas.Left="22" Canvas.Top="26" Width="56" Height="56" Fill="White"/>
+                            <Line X1="50" Y1="54" X2="50" Y2="38" Stroke="#003D73" StrokeThickness="5"/>
+                            <Line X1="50" Y1="54" X2="62" Y2="60" Stroke="#003D73" StrokeThickness="4"/>
+                        </Canvas>
+                    </Viewbox>
+                    <TextBlock Text="Alarm Clock"
+                               FontFamily="Segoe UI"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               VerticalAlignment="Center"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Header / clock -->
+        <Border Grid.Row="1"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="28,16,28,16">
+            <Grid x:Name="HeaderPanel" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TranslateTransform Y="0"/>
+                </Grid.RenderTransform>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Pure geometry logo (no emoji/font/PNG) — always paints in WPF -->
+                    <Viewbox x:Name="HomeLogo"
+                             Width="58" Height="58"
+                             Margin="0,0,16,0"
+                             VerticalAlignment="Center"
+                             Stretch="Uniform"
+                             SnapsToDevicePixels="True">
+                        <Canvas Width="100" Height="100">
+                            <Rectangle Width="100" Height="100" RadiusX="22" RadiusY="22" Fill="#0078D4"/>
+                            <Rectangle Width="100" Height="100" RadiusX="22" RadiusY="22">
+                                <Rectangle.Fill>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="#33B4FF" Offset="0"/>
+                                        <GradientStop Color="#0078D4" Offset="0.5"/>
+                                        <GradientStop Color="#004A8C" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Rectangle.Fill>
+                            </Rectangle>
+                            <!-- white clock face -->
+                            <Ellipse Canvas.Left="20" Canvas.Top="24" Width="60" Height="60"
+                                     Fill="White" Stroke="#003D73" StrokeThickness="3"/>
+                            <!-- ticks -->
+                            <Line X1="50" Y1="28" X2="50" Y2="34" Stroke="#0078D4" StrokeThickness="3" StrokeStartLineCap="Round"/>
+                            <Line X1="50" Y1="74" X2="50" Y2="80" Stroke="#0078D4" StrokeThickness="3" StrokeStartLineCap="Round"/>
+                            <Line X1="28" Y1="54" X2="34" Y2="54" Stroke="#0078D4" StrokeThickness="3" StrokeStartLineCap="Round"/>
+                            <Line X1="66" Y1="54" X2="72" Y2="54" Stroke="#0078D4" StrokeThickness="3" StrokeStartLineCap="Round"/>
+                            <!-- hands -->
+                            <Line X1="50" Y1="54" X2="50" Y2="36" Stroke="#003D73" StrokeThickness="4"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            <Line X1="50" Y1="54" X2="64" Y2="62" Stroke="#003D73" StrokeThickness="3.5"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            <Ellipse Canvas.Left="45" Canvas.Top="49" Width="10" Height="10" Fill="#0078D4"/>
+                            <!-- bells -->
+                            <Ellipse Canvas.Left="22" Canvas.Top="12" Width="18" Height="18" Fill="#FFD23C" Stroke="#B8860B" StrokeThickness="2"/>
+                            <Ellipse Canvas.Left="60" Canvas.Top="12" Width="18" Height="18" Fill="#FFD23C" Stroke="#B8860B" StrokeThickness="2"/>
+                            <Line X1="50" Y1="18" X2="50" Y2="8" Stroke="#F5F5FA" StrokeThickness="3"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                        </Canvas>
+                    </Viewbox>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Alarm Clock" Style="{StaticResource TitleText}"/>
+                        <TextBlock Name="HeaderSubtitle"
+                                   Text="{Binding AlarmCountText}"
+                                   Style="{StaticResource SubtitleText}"
+                                   Margin="0,4,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding CurrentTime}"
+                               Style="{StaticResource ClockText}"
+                               HorizontalAlignment="Right"
+                               Margin="0,-8,0,0"/>
+                    <TextBlock Text="{Binding CurrentDate}"
+                               Style="{StaticResource SubtitleText}"
+                               HorizontalAlignment="Right"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Navigation -->
+        <Border Grid.Row="2"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="24,10,24,10">
+            <StackPanel Orientation="Horizontal">
+                <ToggleButton Content="Alarms"
+                              Style="{StaticResource ChipToggle}"
+                              Margin="0,0,8,0"
+                              Padding="18,8"
+                              IsChecked="{Binding IsAlarmsPage, Mode=OneWay}"
+                              Click="NavAlarms_Click"/>
+                <ToggleButton Content="World Clock"
+                              Style="{StaticResource ChipToggle}"
+                              Padding="18,8"
+                              IsChecked="{Binding IsWorldClockPage, Mode=OneWay}"
+                              Click="NavWorldClock_Click"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Body -->
+        <Grid Grid.Row="3" Margin="24,16,24,12">
+            <!-- Alarms page -->
+            <Grid Visibility="{Binding IsAlarmsPage, Converter={StaticResource BoolToVis}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MinWidth="360"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="300"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="16,14">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <DockPanel Margin="0,0,0,12" LastChildFill="False">
+                            <TextBlock Text="Your alarms"
+                                       Style="{StaticResource TitleText}"
+                                       FontSize="18"
+                                       VerticalAlignment="Center"/>
+                            <Button DockPanel.Dock="Right"
+                                    Content="+ Add alarm"
+                                    Style="{StaticResource PrimaryButton}"
+                                    Command="{Binding AddAlarmCommand}"
+                                    Padding="16,8"/>
+                        </DockPanel>
+
+                        <Grid Grid.Row="1">
+                            <ListBox x:Name="AlarmList"
+                                     Style="{StaticResource AlarmListBox}"
+                                     ItemsSource="{Binding Alarms}"
+                                     SelectedItem="{Binding SelectedAlarm}"
+                                     VirtualizingPanel.IsVirtualizing="True">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:AlarmViewModel}">
+                                        <Border Style="{StaticResource CardBorder}"
+                                                Padding="18,14"
+                                                Margin="2"
+                                                Opacity="{Binding IsEnabled, Converter={StaticResource BoolToOpacity}}"
+                                                Background="{DynamicResource SurfaceAltBrush}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding TimeDisplay}"
+                                                               FontSize="28"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource InputFgBrush}"
+                                                               FontFamily="{StaticResource AppFont}"/>
+                                                    <TextBlock Text="{Binding Label}"
+                                                               Style="{StaticResource BodyText}"
+                                                               FontWeight="SemiBold"
+                                                               Margin="0,2,0,0"/>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                                        <Border Background="{DynamicResource AccentSubtleBrush}"
+                                                                CornerRadius="10"
+                                                                Padding="8,3"
+                                                                Margin="0,0,6,0">
+                                                            <TextBlock Text="{Binding RepeatDescription}"
+                                                                       FontSize="11"
+                                                                       Foreground="{DynamicResource AccentBrush}"/>
+                                                        </Border>
+                                                        <Border Background="{DynamicResource AccentSubtleBrush}"
+                                                                CornerRadius="10"
+                                                                Padding="8,3"
+                                                                Margin="0,0,6,0">
+                                                            <TextBlock Text="{Binding SoundDescription}"
+                                                                       FontSize="11"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                        </Border>
+                                                        <Border Background="{DynamicResource AccentSubtleBrush}"
+                                                                CornerRadius="10"
+                                                                Padding="8,3"
+                                                                Margin="0,0,6,0"
+                                                                Visibility="{Binding HasWorldClockOrigin, Converter={StaticResource BoolToVis}}">
+                                                            <TextBlock Text="{Binding OriginDescription}"
+                                                                       FontSize="11"
+                                                                       Foreground="{DynamicResource AccentBrush}"/>
+                                                        </Border>
+                                                        <TextBlock Text="{Binding NextTriggerText}"
+                                                                   Style="{StaticResource MutedText}"
+                                                                   VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="1"
+                                                            Orientation="Horizontal"
+                                                            VerticalAlignment="Center">
+                                                    <CheckBox IsChecked="{Binding IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                              VerticalAlignment="Center"
+                                                              ToolTip="Enable / disable"
+                                                              Margin="0,0,8,0"
+                                                              Checked="AlarmEnabled_Changed"
+                                                              Unchecked="AlarmEnabled_Changed"/>
+                                                    <Button Content="Edit"
+                                                            Style="{StaticResource SecondaryButton}"
+                                                            Padding="12,6"
+                                                            Margin="0,0,6,0"
+                                                            Command="{Binding DataContext.EditAlarmCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding}"/>
+                                                    <Button Content="✕"
+                                                            Style="{StaticResource IconButton}"
+                                                            ToolTip="Delete"
+                                                            Command="{Binding DataContext.DeleteAlarmCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <StackPanel x:Name="EmptyState"
+                                        VerticalAlignment="Center"
+                                        HorizontalAlignment="Center"
+                                        Opacity="0.95">
+                                <Viewbox Width="88" Height="88" HorizontalAlignment="Center" Margin="0,0,0,16">
+                                    <Canvas Width="100" Height="100">
+                                        <Rectangle Width="100" Height="100" RadiusX="22" RadiusY="22" Fill="#0078D4"/>
+                                        <Ellipse Canvas.Left="20" Canvas.Top="24" Width="60" Height="60"
+                                                 Fill="White" Stroke="#003D73" StrokeThickness="3"/>
+                                        <Line X1="50" Y1="54" X2="50" Y2="36" Stroke="#003D73" StrokeThickness="4"
+                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                        <Line X1="50" Y1="54" X2="64" Y2="62" Stroke="#003D73" StrokeThickness="3.5"
+                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                        <Ellipse Canvas.Left="45" Canvas.Top="49" Width="10" Height="10" Fill="#0078D4"/>
+                                        <Ellipse Canvas.Left="22" Canvas.Top="12" Width="18" Height="18" Fill="#FFD23C"/>
+                                        <Ellipse Canvas.Left="60" Canvas.Top="12" Width="18" Height="18" Fill="#FFD23C"/>
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock Text="No alarms yet"
+                                           Style="{StaticResource TitleText}"
+                                           FontSize="20"
+                                           HorizontalAlignment="Center"/>
+                                <TextBlock Text="Create one to get started. Alarms keep running in the tray."
+                                           Style="{StaticResource MutedText}"
+                                           HorizontalAlignment="Center"
+                                           TextAlignment="Center"
+                                           Margin="0,8,0,18"
+                                           MaxWidth="300"
+                                           TextWrapping="Wrap"/>
+                                <Button Content="Create your first alarm"
+                                        Style="{StaticResource PrimaryButton}"
+                                        HorizontalAlignment="Center"
+                                        Command="{Binding AddAlarmCommand}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- Settings panel -->
+                <Border Grid.Column="2" Style="{StaticResource CardBorder}" Padding="18">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="Settings" Style="{StaticResource TitleText}" FontSize="18" Margin="0,0,0,16"/>
+
+                            <TextBlock Text="Appearance" Style="{StaticResource MutedText}" Margin="0,0,0,8"/>
+                            <UniformGrid Columns="3" Margin="0,0,0,18">
+                                <ToggleButton Content="System"
+                                              Style="{StaticResource ChipToggle}"
+                                              Margin="0,0,6,0"
+                                              IsChecked="{Binding IsSystemTheme, Mode=OneWay}"
+                                              Click="ThemeSystem_Click"/>
+                                <ToggleButton Content="Light"
+                                              Style="{StaticResource ChipToggle}"
+                                              Margin="0,0,6,0"
+                                              IsChecked="{Binding IsLightTheme, Mode=OneWay}"
+                                              Click="ThemeLight_Click"/>
+                                <ToggleButton Content="Dark"
+                                              Style="{StaticResource ChipToggle}"
+                                              IsChecked="{Binding IsDarkTheme, Mode=OneWay}"
+                                              Click="ThemeDark_Click"/>
+                            </UniformGrid>
+
+                            <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,0,0,16"/>
+
+                            <TextBlock Text="System" Style="{StaticResource MutedText}" Margin="0,0,0,10"/>
+
+                            <DockPanel Margin="0,0,0,14">
+                                <StackPanel DockPanel.Dock="Left" MaxWidth="200">
+                                    <TextBlock Text="Launch on startup" Style="{StaticResource BodyText}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="Start Alarm Clock when Windows signs in"
+                                               Style="{StaticResource MutedText}"
+                                               TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <CheckBox DockPanel.Dock="Right"
+                                          HorizontalAlignment="Right"
+                                          VerticalAlignment="Center"
+                                          Foreground="{DynamicResource TextPrimaryBrush}"
+                                          IsChecked="{Binding LaunchOnStartup, Mode=TwoWay}"/>
+                            </DockPanel>
+
+                            <DockPanel Margin="0,0,0,14">
+                                <StackPanel>
+                                    <TextBlock Text="System tray" Style="{StaticResource BodyText}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="Closing the window hides to tray. Alarms still fire."
+                                               Style="{StaticResource MutedText}"
+                                               TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </DockPanel>
+
+                            <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,4,0,16"/>
+
+                            <TextBlock Text="Tips" Style="{StaticResource MutedText}" Margin="0,0,0,8"/>
+                            <TextBlock Style="{StaticResource BodyText}"
+                                       TextWrapping="Wrap"
+                                       LineHeight="20"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Text="• World Clock tracks cities with DST&#x0a;• Create alarms from any city card&#x0a;• Double-click tray icon to reopen&#x0a;• Data is stored locally on this PC"/>
+
+                            <Button Content="Hide to tray"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Margin="0,20,0,0"
+                                    Click="HideToTray_Click"/>
+
+                            <Button Content="Exit completely"
+                                    Style="{StaticResource DangerButton}"
+                                    Margin="0,10,0,0"
+                                    Click="Exit_Click"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+
+            <!-- World Clock page -->
+            <views:WorldClockPage x:Name="WorldClockHost"
+                                  DataContext="{Binding WorldClock}"
+                                  Visibility="{Binding DataContext.IsWorldClockPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"/>
+        </Grid>
+
+        <!-- Status bar -->
+        <Border Grid.Row="4"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="20,10">
+            <DockPanel>
+                <TextBlock Text="{Binding StatusMessage}"
+                           Style="{StaticResource MutedText}"
+                           VerticalAlignment="Center"/>
+                <TextBlock DockPanel.Dock="Right"
+                           Text="Native Windows · WPF · Offline"
+                           Style="{StaticResource MutedText}"
+                           HorizontalAlignment="Right"/>
+            </DockPanel>
+        </Border>
+    </Grid>
+    </Border>
+</Window>

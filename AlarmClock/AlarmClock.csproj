@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <!-- WinForms is used only for NotifyIcon (system tray) -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyName>AlarmClock</AssemblyName>
+    <RootNamespace>AlarmClock</RootNamespace>
+    <Product>Alarm Clock</Product>
+    <Company>AlarmClock</Company>
+    <Description>Native Windows Alarm Clock with Fluent Design — offline, no web stack</Description>
+    <Version>1.0.0</Version>
+    <FileVersion>1.0.0.0</FileVersion>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <Authors>AlarmClock</Authors>
+    <Copyright>Copyright © AlarmClock</Copyright>
+    <!-- App logo / exe icon — always include when present (create-app-icon.ps1 / Assets) -->
+    <ApplicationIcon Condition="Exists('Assets\\app.ico')">Assets\app.ico</ApplicationIcon>
+    <!-- UI logo is pure vector (AppLogoMark); does not depend on these files -->
+    <!-- Standalone publish defaults (used by build.ps1 / Visual Studio Publish) -->
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- WinForms high-DPI (WPF also handles per-monitor DPI) -->
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Embedded branding (pack://application:,,,/Assets/...) -->
+    <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\app.png" />
+  </ItemGroup>
+
+  <!-- No third-party NuGet packages — pure .NET / WPF / Windows APIs -->
+
+  <!-- Avoid global System.Windows.Forms / Drawing imports clashing with WPF types -->
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+</Project>
+
