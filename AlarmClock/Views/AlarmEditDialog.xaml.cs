@@ -1,10 +1,10 @@
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using AlarmClock.Models;
 using AlarmClock.Services;
 using Microsoft.Win32;
-// OpenFileDialog = Microsoft.Win32 (not WinForms)
 
 namespace AlarmClock.Views;
 
@@ -15,6 +15,8 @@ public partial class AlarmEditDialog : Window
     private readonly bool _isNew;
     private string _customPath = string.Empty;
     private bool _loading;
+    private bool _useCustomFile;
+    private readonly ObservableCollection<MusicTrackItem> _tracks = new();
 
     public AlarmItem? Result { get; private set; }
 
@@ -33,7 +35,8 @@ public partial class AlarmEditDialog : Window
         _working = existing ?? new AlarmItem
         {
             Label = "Alarm",
-            Time = DateTime.Now.AddMinutes(5).TimeOfDay
+            Time = DateTime.Now.AddMinutes(5).TimeOfDay,
+            BuiltInSound = BuiltInSound.Helium
         };
 
         TitleText.Text = _isNew ? "Add alarm" : "Edit alarm";
@@ -73,23 +76,37 @@ public partial class AlarmEditDialog : Window
         SetDay(DayFri, 5);
         SetDay(DaySat, 6);
 
-        SoundBox.Items.Add("Default");
-        SoundBox.Items.Add("Chime");
-        SoundBox.Items.Add("Digital");
-        SoundBox.Items.Add("Gentle");
-        SoundBox.Items.Add("Urgent");
-        SoundBox.Items.Add("Custom file…");
+        _tracks.Clear();
+        var n = 1;
+        foreach (var sound in BuiltInSoundCatalog.All)
+        {
+            _tracks.Add(new MusicTrackItem
+            {
+                Number = n++,
+                Sound = sound,
+                DisplayName = BuiltInSoundCatalog.GetDisplayName(sound),
+                Subtitle = GetSubtitle(sound)
+            });
+        }
+
+        MusicList.ItemsSource = _tracks;
 
         if (_working.UsesCustomSound)
         {
+            _useCustomFile = true;
             _customPath = _working.CustomSoundPath;
-            SoundBox.SelectedIndex = 5;
-            CustomSoundLabel.Text = Path.GetFileName(_customPath);
+            MusicList.SelectedIndex = -1;
+            SelectedMusicLabel.Text = "Selected: Custom file";
+            CustomSoundLabel.Text = "File: " + Path.GetFileName(_customPath);
         }
         else
         {
-            SoundBox.SelectedIndex = (int)_working.BuiltInSound;
-            CustomSoundLabel.Text = "Using built-in sound";
+            _useCustomFile = false;
+            var sound = BuiltInSoundCatalog.Normalize(_working.BuiltInSound);
+            var item = _tracks.FirstOrDefault(x => x.Sound == sound) ?? _tracks[0];
+            MusicList.SelectedItem = item;
+            SelectedMusicLabel.Text = "Selected: " + item.DisplayName;
+            CustomSoundLabel.Text = "Built-in track · press ▶ Play on any row to listen.";
         }
 
         VolumeSlider.Value = _working.Volume;
@@ -106,6 +123,41 @@ public partial class AlarmEditDialog : Window
         UpdateCustomDaysVisibility();
         _loading = false;
     }
+
+    private static string GetSubtitle(BuiltInSound sound) => sound switch
+    {
+        BuiltInSound.Default => "Classic beep",
+        BuiltInSound.Chime => "Soft bells",
+        BuiltInSound.Digital => "Sharp pulse",
+        BuiltInSound.Gentle => "Calm sweep",
+        BuiltInSound.Urgent => "Fast alert",
+        BuiltInSound.Helium => "Bright sparkle",
+        BuiltInSound.Neon => "Twin glow",
+        BuiltInSound.Argon => "Marimba",
+        BuiltInSound.Carbon => "Deep pulse",
+        BuiltInSound.Oxygen => "Rising bell",
+        BuiltInSound.Nitrogen => "Arpeggio",
+        BuiltInSound.Silicon => "Digital crystal",
+        BuiltInSound.Sodium => "Warm sweep",
+        BuiltInSound.Calcium => "Wooden tone",
+        BuiltInSound.Iron => "Heavy beep",
+        BuiltInSound.Copper => "Warm dual",
+        BuiltInSound.Silver => "Bright sparkle",
+        BuiltInSound.Gold => "Rich chime",
+        BuiltInSound.Platinum => "Clear arpeggio",
+        BuiltInSound.Zinc => "Quick alert",
+        BuiltInSound.Titanium => "Industrial pulse",
+        BuiltInSound.Cobalt => "Blue twin",
+        BuiltInSound.Nickel => "Solid beep",
+        BuiltInSound.Chromium => "Metallic pulse",
+        BuiltInSound.Magnesium => "Light marimba",
+        BuiltInSound.Lithium => "High sparkle",
+        BuiltInSound.Xenon => "Deep space",
+        BuiltInSound.Krypton => "Cosmic arpeggio",
+        BuiltInSound.Aurora => "Sky rise",
+        BuiltInSound.Cosmos => "Deep cosmos",
+        _ => "Built-in tone"
+    };
 
     private void SetDay(System.Windows.Controls.Primitives.ToggleButton btn, int day)
     {
@@ -129,48 +181,61 @@ public partial class AlarmEditDialog : Window
             VolumeLabel.Text = $"{(int)(e.NewValue * 100)}%";
     }
 
-    private void SoundBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void MusicList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_loading || SoundBox is null)
-            return;
+        if (_loading) return;
+        if (MusicList.SelectedItem is not MusicTrackItem track) return;
 
-        if (SoundBox.SelectedIndex == 5 && string.IsNullOrWhiteSpace(_customPath))
-            BrowseSound_Click(sender, new RoutedEventArgs());
-        else if (SoundBox.SelectedIndex != 5)
-            CustomSoundLabel.Text = "Using built-in sound";
-        else if (!string.IsNullOrWhiteSpace(_customPath))
-            CustomSoundLabel.Text = Path.GetFileName(_customPath);
+        _useCustomFile = false;
+        SelectedMusicLabel.Text = "Selected: " + track.DisplayName;
+        CustomSoundLabel.Text = "Built-in track · press ▶ Play on any row to listen.";
     }
 
-    private void BrowseSound_Click(object sender, RoutedEventArgs e)
+    private void PlayTrack_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFileDialog
-        {
-            Title = "Choose alarm sound",
-            Filter = "Audio files|*.wav;*.mp3;*.wma;*.m4a;*.aac|All files|*.*"
-        };
+        if (sender is not Button { Tag: MusicTrackItem track })
+            return;
 
-        if (dlg.ShowDialog(this) == true)
-        {
-            _customPath = dlg.FileName;
-            SoundBox.SelectedIndex = 5;
-            CustomSoundLabel.Text = Path.GetFileName(_customPath);
-        }
-        else if (string.IsNullOrWhiteSpace(_customPath) && SoundBox.SelectedIndex == 5)
-        {
-            SoundBox.SelectedIndex = 0;
-        }
+        // Selecting while playing makes intent clear
+        MusicList.SelectedItem = track;
+        _useCustomFile = false;
+        SelectedMusicLabel.Text = "Selected: " + track.DisplayName;
+        _audio.Preview(track.Sound, VolumeSlider.Value);
     }
 
     private void Preview_Click(object sender, RoutedEventArgs e)
     {
         var volume = VolumeSlider.Value;
-        if (SoundBox.SelectedIndex == 5 && !string.IsNullOrWhiteSpace(_customPath))
-            _audio.PreviewFile(_customPath, volume);
-        else
+        if (_useCustomFile && !string.IsNullOrWhiteSpace(_customPath) && File.Exists(_customPath))
         {
-            var sound = (BuiltInSound)Math.Clamp(SoundBox.SelectedIndex, 0, 4);
-            _audio.Preview(sound, volume);
+            _audio.PreviewFile(_customPath, volume);
+            return;
+        }
+
+        if (MusicList.SelectedItem is MusicTrackItem track)
+            _audio.Preview(track.Sound, volume);
+        else
+            _audio.Preview(BuiltInSound.Default, volume);
+    }
+
+    private void StopPreview_Click(object sender, RoutedEventArgs e) => _audio.Stop();
+
+    private void BrowseSound_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog
+        {
+            Title = "Choose your music file",
+            Filter = "Audio files|*.wav;*.mp3;*.wma;*.m4a;*.aac;*.flac|All files|*.*"
+        };
+
+        if (dlg.ShowDialog(this) == true)
+        {
+            _customPath = dlg.FileName;
+            _useCustomFile = true;
+            MusicList.SelectedIndex = -1;
+            SelectedMusicLabel.Text = "Selected: Custom file";
+            CustomSoundLabel.Text = "File: " + Path.GetFileName(_customPath);
+            _audio.PreviewFile(_customPath, VolumeSlider.Value);
         }
     }
 
@@ -226,20 +291,27 @@ public partial class AlarmEditDialog : Window
 
         BuiltInSound builtIn = BuiltInSound.Default;
         var custom = string.Empty;
-        if (SoundBox.SelectedIndex == 5)
+
+        if (_useCustomFile)
         {
             if (string.IsNullOrWhiteSpace(_customPath) || !File.Exists(_customPath))
             {
-                MessageBox.Show(this, "Choose a valid custom audio file.", "Alarm",
+                MessageBox.Show(this, "Choose a valid custom audio file, or pick a built-in track.", "Alarm",
                     MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
             custom = _customPath;
         }
+        else if (MusicList.SelectedItem is MusicTrackItem track)
+        {
+            builtIn = track.Sound;
+        }
         else
         {
-            builtIn = (BuiltInSound)Math.Clamp(SoundBox.SelectedIndex, 0, 4);
+            MessageBox.Show(this, "Select a music track from the library.", "Alarm",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
         }
 
         Result = new AlarmItem
@@ -268,5 +340,13 @@ public partial class AlarmEditDialog : Window
     {
         _audio.Stop();
         base.OnClosed(e);
+    }
+
+    private sealed class MusicTrackItem
+    {
+        public int Number { get; init; }
+        public BuiltInSound Sound { get; init; }
+        public string DisplayName { get; init; } = string.Empty;
+        public string Subtitle { get; init; } = string.Empty;
     }
 }

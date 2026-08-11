@@ -45,6 +45,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         // Allow per-row Edit/Delete via CommandParameter even when nothing is selected
         EditAlarmCommand = new RelayCommand(EditAlarm, p => p is AlarmViewModel || SelectedAlarm is not null);
         DeleteAlarmCommand = new RelayCommand(DeleteAlarm, p => p is AlarmViewModel || SelectedAlarm is not null);
+        PreviewAlarmCommand = new RelayCommand(PreviewAlarm, p => p is AlarmViewModel);
         ToggleAlarmCommand = new RelayCommand(ToggleAlarm);
         SetThemeCommand = new RelayCommand(SetTheme);
         NavigateCommand = new RelayCommand(Navigate);
@@ -61,6 +62,11 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
             StatusMessage = "Edit alarms on the Alarms page.";
         };
 
+        Timer = new TimerViewModel();
+        Timer.TimerCompleted += OnTimerCompleted;
+
+        Stopwatch = new StopwatchViewModel();
+
         _clockTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         _clockTimer.Tick += (_, _) => UpdateClock();
         _clockTimer.Start();
@@ -73,15 +79,18 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
 
     public ObservableCollection<AlarmViewModel> Alarms { get; }
     public WorldClockViewModel WorldClock { get; }
+    public TimerViewModel Timer { get; }
+    public StopwatchViewModel Stopwatch { get; }
 
     public ICommand AddAlarmCommand { get; }
     public ICommand EditAlarmCommand { get; }
     public ICommand DeleteAlarmCommand { get; }
+    public ICommand PreviewAlarmCommand { get; }
     public ICommand ToggleAlarmCommand { get; }
     public ICommand SetThemeCommand { get; }
     public ICommand NavigateCommand { get; }
 
-    /// <summary>"Alarms" or "WorldClock"</summary>
+    /// <summary>"Alarms" | "WorldClock" | "Timer" | "Stopwatch"</summary>
     public string CurrentPage
     {
         get => _currentPage;
@@ -91,12 +100,24 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
                 return;
             OnPropertyChanged(nameof(IsAlarmsPage));
             OnPropertyChanged(nameof(IsWorldClockPage));
-            StatusMessage = IsWorldClockPage ? "World Clock" : "Alarms";
+            OnPropertyChanged(nameof(IsTimerPage));
+            OnPropertyChanged(nameof(IsStopwatchPage));
+            StatusMessage = CurrentPage switch
+            {
+                "WorldClock" => "World Clock",
+                "Timer" => "Timer",
+                "Stopwatch" => "Stopwatch",
+                _ => "Alarms"
+            };
         }
     }
 
     public bool IsAlarmsPage => CurrentPage == "Alarms";
     public bool IsWorldClockPage => CurrentPage == "WorldClock";
+    public bool IsTimerPage => CurrentPage == "Timer";
+    public bool IsStopwatchPage => CurrentPage == "Stopwatch";
+
+    public event EventHandler? TimerFinished;
 
     public event EventHandler<WorldClockCityViewModel>? RequestCreateAlarmFromCity;
 
@@ -277,6 +298,28 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
             RequestEditAlarm?.Invoke(this, target);
     }
 
+    private void PreviewAlarm(object? parameter)
+    {
+        if (parameter is not AlarmViewModel vm)
+            return;
+
+        try
+        {
+            if (vm.Model.UsesCustomSound)
+                _audio.PreviewFile(vm.Model.CustomSoundPath, vm.Model.Volume);
+            else
+                _audio.Preview(
+                    BuiltInSoundCatalog.Normalize(vm.Model.BuiltInSound),
+                    vm.Model.Volume);
+
+            StatusMessage = $"Playing “{vm.SoundDescription}”…";
+        }
+        catch
+        {
+            StatusMessage = "Could not play that music.";
+        }
+    }
+
     private void DeleteAlarm(object? parameter)
     {
         var target = parameter as AlarmViewModel ?? SelectedAlarm;
@@ -451,11 +494,37 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
     private void SyncScheduler() =>
         _scheduler.UpdateAlarms(Alarms.Select(a => a.Model));
 
+    private void OnTimerCompleted(object? sender, EventArgs e)
+    {
+        StatusMessage = "Timer finished!";
+        // Play chime (looping until user dismisses / navigates)
+        try
+        {
+            _audio.Play(new AlarmItem
+            {
+                Label = "Timer",
+                BuiltInSound = BuiltInSound.Chime,
+                Volume = 0.9
+            });
+        }
+        catch
+        {
+            // ignore audio failures
+        }
+
+        TimerFinished?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void StopTimerSound() => _audio.Stop();
+
     public void Dispose()
     {
         _clockTimer.Stop();
         _scheduler.AlarmTriggered -= OnAlarmTriggered;
         _scheduler.Dispose();
+        Timer.TimerCompleted -= OnTimerCompleted;
+        Timer.Dispose();
+        Stopwatch.Dispose();
         _audio.Dispose();
     }
 }

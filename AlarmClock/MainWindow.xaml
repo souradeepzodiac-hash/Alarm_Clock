@@ -202,16 +202,24 @@
                 Padding="24,10,24,10">
             <StackPanel Orientation="Horizontal">
                 <ToggleButton Content="Alarms"
-                              Style="{StaticResource ChipToggle}"
-                              Margin="0,0,8,0"
-                              Padding="18,8"
+                              Style="{StaticResource NavToggle}"
+                              Margin="0,0,10,0"
                               IsChecked="{Binding IsAlarmsPage, Mode=OneWay}"
                               Click="NavAlarms_Click"/>
                 <ToggleButton Content="World Clock"
-                              Style="{StaticResource ChipToggle}"
-                              Padding="18,8"
+                              Style="{StaticResource NavToggle}"
+                              Margin="0,0,10,0"
                               IsChecked="{Binding IsWorldClockPage, Mode=OneWay}"
                               Click="NavWorldClock_Click"/>
+                <ToggleButton Content="Timer"
+                              Style="{StaticResource NavToggle}"
+                              Margin="0,0,10,0"
+                              IsChecked="{Binding IsTimerPage, Mode=OneWay}"
+                              Click="NavTimer_Click"/>
+                <ToggleButton Content="Stopwatch"
+                              Style="{StaticResource NavToggle}"
+                              IsChecked="{Binding IsStopwatchPage, Mode=OneWay}"
+                              Click="NavStopwatch_Click"/>
             </StackPanel>
         </Border>
 
@@ -233,15 +241,21 @@
                         </Grid.RowDefinitions>
 
                         <DockPanel Margin="0,0,0,12" LastChildFill="False">
-                            <TextBlock Text="Your alarms"
-                                       Style="{StaticResource TitleText}"
-                                       FontSize="18"
-                                       VerticalAlignment="Center"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Your alarms"
+                                           Style="{StaticResource TitleText}"
+                                           FontSize="18"/>
+                                <TextBlock Text="Music · schedule · quick listen"
+                                           Style="{StaticResource MutedText}"
+                                           FontSize="11"
+                                           Margin="0,2,0,0"/>
+                            </StackPanel>
                             <Button DockPanel.Dock="Right"
                                     Content="+ Add alarm"
                                     Style="{StaticResource PrimaryButton}"
                                     Command="{Binding AddAlarmCommand}"
-                                    Padding="16,8"/>
+                                    Padding="16,10"
+                                    VerticalAlignment="Center"/>
                         </DockPanel>
 
                         <Grid Grid.Row="1">
@@ -252,77 +266,130 @@
                                      VirtualizingPanel.IsVirtualizing="True">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:AlarmViewModel}">
-                                        <Border Style="{StaticResource CardBorder}"
-                                                Padding="18,14"
-                                                Margin="2"
-                                                Opacity="{Binding IsEnabled, Converter={StaticResource BoolToOpacity}}"
-                                                Background="{DynamicResource SurfaceAltBrush}">
+                                        <Border Background="{DynamicResource SurfaceAltBrush}"
+                                                BorderBrush="{DynamicResource BorderStrongBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="14"
+                                                Padding="16,14"
+                                                Margin="2,0,2,2"
+                                                Opacity="{Binding IsEnabled, Converter={StaticResource BoolToOpacity}}">
                                             <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                </Grid.ColumnDefinitions>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                </Grid.RowDefinitions>
 
-                                                <StackPanel>
-                                                    <TextBlock Text="{Binding TimeDisplay}"
-                                                               FontSize="28"
-                                                               FontWeight="SemiBold"
-                                                               Foreground="{DynamicResource InputFgBrush}"
-                                                               FontFamily="{StaticResource AppFont}"/>
-                                                    <TextBlock Text="{Binding Label}"
-                                                               Style="{StaticResource BodyText}"
-                                                               FontWeight="SemiBold"
-                                                               Margin="0,2,0,0"/>
-                                                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                                        <Border Background="{DynamicResource AccentSubtleBrush}"
-                                                                CornerRadius="10"
-                                                                Padding="8,3"
-                                                                Margin="0,0,6,0">
-                                                            <TextBlock Text="{Binding RepeatDescription}"
-                                                                       FontSize="11"
-                                                                       Foreground="{DynamicResource AccentBrush}"/>
-                                                        </Border>
-                                                        <Border Background="{DynamicResource AccentSubtleBrush}"
-                                                                CornerRadius="10"
-                                                                Padding="8,3"
-                                                                Margin="0,0,6,0">
-                                                            <TextBlock Text="{Binding SoundDescription}"
-                                                                       FontSize="11"
-                                                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
-                                                        </Border>
-                                                        <Border Background="{DynamicResource AccentSubtleBrush}"
-                                                                CornerRadius="10"
-                                                                Padding="8,3"
-                                                                Margin="0,0,6,0"
-                                                                Visibility="{Binding HasWorldClockOrigin, Converter={StaticResource BoolToVis}}">
-                                                            <TextBlock Text="{Binding OriginDescription}"
-                                                                       FontSize="11"
-                                                                       Foreground="{DynamicResource AccentBrush}"/>
-                                                        </Border>
-                                                        <TextBlock Text="{Binding NextTriggerText}"
-                                                                   Style="{StaticResource MutedText}"
-                                                                   VerticalAlignment="Center"/>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding TimeDisplay}"
+                                                                   FontSize="30"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                                                   FontFamily="{StaticResource AppFont}"/>
+                                                        <TextBlock Text="{Binding Label}"
+                                                                   Style="{StaticResource BodyText}"
+                                                                   FontWeight="SemiBold"
+                                                                   FontSize="15"
+                                                                   Margin="0,2,0,0"/>
                                                     </StackPanel>
-                                                </StackPanel>
 
-                                                <StackPanel Grid.Column="1"
+                                                    <Border Grid.Column="1"
+                                                            VerticalAlignment="Top"
+                                                            Background="{DynamicResource AccentSubtleBrush}"
+                                                            BorderBrush="{DynamicResource AccentBrush}"
+                                                            BorderThickness="1"
+                                                            CornerRadius="10"
+                                                            Padding="10,4">
+                                                        <TextBlock Text="{Binding StatusText}"
+                                                                   FontSize="12"
+                                                                   FontWeight="Bold"
+                                                                   Foreground="{DynamicResource AccentBrush}"/>
+                                                    </Border>
+                                                </Grid>
+
+                                                <WrapPanel Grid.Row="1" Margin="0,10,0,0">
+                                                    <Border Background="{DynamicResource ButtonSecondaryBgBrush}"
+                                                            BorderBrush="{DynamicResource BorderBrush}"
+                                                            BorderThickness="1"
+                                                            CornerRadius="10"
+                                                            Padding="10,4"
+                                                            Margin="0,0,6,6">
+                                                        <TextBlock Text="{Binding RepeatDescription}"
+                                                                   FontSize="11"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                    </Border>
+                                                    <Border Background="{DynamicResource AccentSubtleBrush}"
+                                                            BorderBrush="{DynamicResource AccentBrush}"
+                                                            BorderThickness="1"
+                                                            CornerRadius="10"
+                                                            Padding="10,4"
+                                                            Margin="0,0,6,6">
+                                                        <TextBlock FontSize="11"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource AccentBrush}">
+                                                            <Run Text="♪ "/><Run Text="{Binding SoundDescription, Mode=OneWay}"/>
+                                                        </TextBlock>
+                                                    </Border>
+                                                    <Border Background="{DynamicResource ButtonSecondaryBgBrush}"
+                                                            BorderBrush="{DynamicResource BorderBrush}"
+                                                            BorderThickness="1"
+                                                            CornerRadius="10"
+                                                            Padding="10,4"
+                                                            Margin="0,0,6,6">
+                                                        <TextBlock Text="{Binding NextTriggerText}"
+                                                                   FontSize="11"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                    </Border>
+                                                    <Border Background="{DynamicResource AccentSubtleBrush}"
+                                                            BorderBrush="{DynamicResource AccentBrush}"
+                                                            BorderThickness="1"
+                                                            CornerRadius="10"
+                                                            Padding="10,4"
+                                                            Margin="0,0,6,6"
+                                                            Visibility="{Binding HasWorldClockOrigin, Converter={StaticResource BoolToVis}}">
+                                                        <TextBlock Text="{Binding OriginDescription}"
+                                                                   FontSize="11"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource AccentBrush}"/>
+                                                    </Border>
+                                                </WrapPanel>
+
+                                                <StackPanel Grid.Row="2"
                                                             Orientation="Horizontal"
-                                                            VerticalAlignment="Center">
+                                                            Margin="0,10,0,0">
                                                     <CheckBox IsChecked="{Binding IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                              Content="Enabled"
                                                               VerticalAlignment="Center"
-                                                              ToolTip="Enable / disable"
-                                                              Margin="0,0,8,0"
+                                                              FontWeight="SemiBold"
+                                                              Margin="0,0,12,0"
                                                               Checked="AlarmEnabled_Changed"
                                                               Unchecked="AlarmEnabled_Changed"/>
+                                                    <Button Content="▶ Listen"
+                                                            Style="{StaticResource PrimaryButton}"
+                                                            Padding="14,8"
+                                                            Margin="0,0,8,0"
+                                                            MinHeight="36"
+                                                            ToolTip="Play this alarm’s music"
+                                                            Command="{Binding DataContext.PreviewAlarmCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding}"/>
                                                     <Button Content="Edit"
                                                             Style="{StaticResource SecondaryButton}"
-                                                            Padding="12,6"
-                                                            Margin="0,0,6,0"
+                                                            Padding="14,8"
+                                                            Margin="0,0,8,0"
+                                                            MinHeight="36"
                                                             Command="{Binding DataContext.EditAlarmCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                             CommandParameter="{Binding}"/>
-                                                    <Button Content="✕"
-                                                            Style="{StaticResource IconButton}"
-                                                            ToolTip="Delete"
+                                                    <Button Content="Delete"
+                                                            Style="{StaticResource DangerButton}"
+                                                            Padding="14,8"
+                                                            MinHeight="36"
                                                             Command="{Binding DataContext.DeleteAlarmCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                             CommandParameter="{Binding}"/>
                                                 </StackPanel>
@@ -428,7 +495,7 @@
                                        TextWrapping="Wrap"
                                        LineHeight="20"
                                        Foreground="{DynamicResource TextSecondaryBrush}"
-                                       Text="• World Clock tracks cities with DST&#x0a;• Create alarms from any city card&#x0a;• Double-click tray icon to reopen&#x0a;• Data is stored locally on this PC"/>
+                                       Text="• World Clock tracks cities with DST&#x0a;• Timer &amp; Stopwatch keep running in the tray&#x0a;• Create alarms from any city card&#x0a;• Double-click tray icon to reopen"/>
 
                             <Button Content="Hide to tray"
                                     Style="{StaticResource SecondaryButton}"
@@ -448,6 +515,16 @@
             <views:WorldClockPage x:Name="WorldClockHost"
                                   DataContext="{Binding WorldClock}"
                                   Visibility="{Binding DataContext.IsWorldClockPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"/>
+
+            <!-- Timer page -->
+            <views:TimerPage x:Name="TimerHost"
+                             DataContext="{Binding Timer}"
+                             Visibility="{Binding DataContext.IsTimerPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"/>
+
+            <!-- Stopwatch page -->
+            <views:StopwatchPage x:Name="StopwatchHost"
+                                 DataContext="{Binding Stopwatch}"
+                                 Visibility="{Binding DataContext.IsStopwatchPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"/>
         </Grid>
 
         <!-- Status bar -->

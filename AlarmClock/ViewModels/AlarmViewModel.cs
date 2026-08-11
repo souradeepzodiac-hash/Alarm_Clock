@@ -71,8 +71,9 @@ public sealed class AlarmViewModel : ViewModelBase
 
     public string SoundDescription =>
         _model.UsesCustomSound
-            ? "Custom sound"
-            : _model.BuiltInSound.ToString();
+            ? "Custom music"
+            : BuiltInSoundCatalog.GetDisplayName(
+                BuiltInSoundCatalog.Normalize(_model.BuiltInSound));
 
     public string VolumePercent => $"{(int)(_model.Volume * 100)}%";
 

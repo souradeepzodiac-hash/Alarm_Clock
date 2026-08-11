@@ -54,6 +54,7 @@ public partial class MainWindow : Window
         _viewModel.RequestEditAlarm += (_, alarm) => OpenEditor(alarm);
         _viewModel.RequestCreateAlarmFromCity += (_, city) => OpenEditorFromCity(city);
         _viewModel.AlarmRinging += OnAlarmRinging;
+        _viewModel.TimerFinished += OnTimerFinished;
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
         _viewModel.Alarms.CollectionChanged += (_, _) => UpdateEmptyState();
 
@@ -267,9 +268,17 @@ public partial class MainWindow : Window
         if (HeaderSubtitle is null)
             return;
 
-        HeaderSubtitle.Text = _viewModel.IsWorldClockPage
-            ? $"{_viewModel.WorldClock.Cities.Count} clocks · live"
-            : _viewModel.AlarmCountText;
+        HeaderSubtitle.Text = _viewModel.CurrentPage switch
+        {
+            "WorldClock" => $"{_viewModel.WorldClock.Cities.Count} clocks · live",
+            "Timer" => _viewModel.Timer.IsRunning
+                ? (_viewModel.Timer.IsPaused ? "Timer paused" : $"Timer · {_viewModel.Timer.DisplayTime}")
+                : (_viewModel.Timer.IsFinished ? "Timer finished" : "Countdown timer"),
+            "Stopwatch" => _viewModel.Stopwatch.IsRunning
+                ? (_viewModel.Stopwatch.IsPaused ? "Stopwatch paused" : $"Stopwatch · {_viewModel.Stopwatch.DisplayTime}")
+                : "Stopwatch",
+            _ => _viewModel.AlarmCountText
+        };
     }
 
     private void UpdateEmptyState()
@@ -296,6 +305,49 @@ public partial class MainWindow : Window
     {
         _viewModel.CurrentPage = "WorldClock";
         UpdateHeaderSubtitle();
+    }
+
+    private void NavTimer_Click(object sender, RoutedEventArgs e)
+    {
+        _viewModel.CurrentPage = "Timer";
+        UpdateHeaderSubtitle();
+    }
+
+    private void NavStopwatch_Click(object sender, RoutedEventArgs e)
+    {
+        _viewModel.CurrentPage = "Stopwatch";
+        UpdateHeaderSubtitle();
+    }
+
+    private void OnTimerFinished(object? sender, EventArgs e)
+    {
+        Dispatcher.Invoke(() =>
+        {
+            _tray?.ShowBalloon("Timer", "Time’s up! Your countdown has finished.");
+
+            // Bring app forward if hidden
+            if (!IsVisible)
+                _tray?.ShowMainWindow();
+            else
+            {
+                Activate();
+                if (WindowState == WindowState.Minimized)
+                    WindowState = WindowState.Normal;
+            }
+
+            _viewModel.CurrentPage = "Timer";
+            UpdateHeaderSubtitle();
+
+            var result = MessageBox.Show(
+                this,
+                "Time’s up!",
+                "Timer",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+
+            if (result == MessageBoxResult.OK)
+                _viewModel.StopTimerSound();
+        });
     }
 
     private void OpenEditor(AlarmViewModel? existing)
